@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task overview · Orbit</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap"><strong><i>✓</i> Orbit</strong><nav>
+<button data-page="tasks">Tasks</button><button data-page="categories">Categories</button><button data-page="statuses">Statuses</button>
+</nav><small id="mode"></small></div></header>
+<main class="wrap">
+<div class="line"><h1></h1><button class="primary" id="add"></button></div>
+<p role="alert" id="error" hidden></p>
+<section id="stats"></section>
+<article>
+<div class="tools"><input type="search" id="search" aria-label="Search"><select id="category" aria-label="Category"></select><select id="status" aria-label="Status"></select><button id="refresh" aria-label="Refresh" title="Refresh">↻</button></div>
+<table><thead></thead><tbody></tbody></table>
+<footer></footer>
+</article>
+</main>
+<dialog><form>
+<div class="line"><h2></h2><button type="button" aria-label="Close" id="close">×</button></div>
+<div id="fields"></div>
+<p role="alert" hidden></p>
+<div class="line"><button id="remove" type="button">Delete</button><button class="primary">Save changes</button></div>
+</form></dialog>
+<script src="app.js"></script>
+</html>
