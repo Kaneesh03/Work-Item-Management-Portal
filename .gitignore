@@ -1,0 +1,9 @@
+.sdk/
+install.ps1
+bin/
+obj/
+.vs/
+*.user
+*.log
+.local/
+appsettings.*.json
