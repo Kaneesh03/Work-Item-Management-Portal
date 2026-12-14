@@ -29,6 +29,7 @@ app.Use(async (ctx, next) =>
         {
             SqlException { Number: 547 or 2601 or 2627 } => (409, "Name already used or linked record changed. Refresh and try again."),
             SqlException => (503, "SQL Server unavailable. Check the connection and schema."),
+            _ when e is DbUpdateConcurrencyException => (409, "Record changed. Refresh and try again."),
             _ when e is BadHttpRequestException => (400, "Check field types and use YYYY-MM-DD for dates."),
             _ => (500, "Could not complete the request. Please retry.")
         };
@@ -58,8 +59,10 @@ void Map<T>(string resource) where T : Record
     });
     group.MapGet("/{id:int}", async (int id, PortalDb db) =>
         await db.FindAsync<T>(id) is T row ? Results.Ok(row) : Missing());
-    group.MapPost("/", (T body, PortalDb db) => Save(body, null, db));
-    group.MapPut("/{id:int}", (int id, T body, PortalDb db) => Save(body, id, db));
+    Func<T, PortalDb, Task<IResult>> create = (body, db) => Save(body, null, db);
+    Func<int, T, PortalDb, Task<IResult>> update = (id, body, db) => Save(body, id, db);
+    group.MapPost("/", create);
+    group.MapPut("/{id:int}", update);
     group.MapDelete("/{id:int}", async (int id, PortalDb db) =>
     {
         var row = await db.FindAsync<T>(id);
