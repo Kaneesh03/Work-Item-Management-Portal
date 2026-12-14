@@ -1,0 +1,42 @@
+name: Verify SQL portal
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: 'CiOnly!Portal2026'
+        ports:
+          - 1433:1433
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build
+      - name: Initialize disposable SQL Server
+        run: |
+          query() {
+            docker exec -i ${{ job.services.sql.id }} /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'CiOnly!Portal2026' -C -b "$@"
+          }
+          for i in {1..30}; do
+            query -Q "SELECT 1" && break
+            sleep 2
+          done
+          query -Q "CREATE DATABASE Portal"
+          query -d Portal < sql/setup.sql
+          query -d Portal < sql/sample.sql
+          query -d Portal -Q "EXEC dbo.OpenWork '20991231'"
+      - name: Test JSON endpoints against SQL Server
+        env:
+          ConnectionStrings__Portal: 'Server=localhost;Database=Portal;User Id=sa;Password=CiOnly!Portal2026;TrustServerCertificate=True'
+        run: |
+          dotnet run --no-build --urls http://localhost:5050 &
+          trap 'kill $!' EXIT
+          curl -fsS --retry 15 --retry-connrefused http://localhost:5050/api/tasks
+          node tests/smoke.mjs
